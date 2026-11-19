@@ -57,7 +57,7 @@ Requires JDK 11 or later.
 ```
 
 The plugin zip is
-`pre-checkout-unlocker-server/build/distributions/pre-checkout-unlocker-server-1.1.0.zip`.
+`pre-checkout-unlocker-server/build/distributions/pre-checkout-unlocker.zip`. Keep that file name when you upload it, so each new version replaces the previous one.
 
 ## Install
 

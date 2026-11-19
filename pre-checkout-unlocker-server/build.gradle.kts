@@ -41,3 +41,8 @@ configurations.matching { it.name.startsWith("test") }.configureEach {
 }
 
 tasks.test { useJUnitPlatform() }
+
+// A stable file name makes each upload replace the previous version on the server.
+tasks.named<Zip>("serverPlugin") {
+    archiveFileName.set("pre-checkout-unlocker.zip")
+}

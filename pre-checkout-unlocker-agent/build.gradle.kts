@@ -35,3 +35,9 @@ teamcity {
 }
 
 tasks.test { useJUnitPlatform() }
+
+// Agents unpack each agent zip into a directory named after the file. A stable name makes
+// an update replace the previous version instead of loading next to it.
+tasks.named<Zip>("agentPlugin") {
+    archiveFileName.set("pre-checkout-unlocker.zip")
+}
