@@ -1,0 +1,5 @@
+.gradle/
+build/
+dist/
+docker-repro/data/
+docker-repro/logs/
