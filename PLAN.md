@@ -1,6 +1,6 @@
 # Pre-Checkout Unlocker
 
-Status: planned
+Status: implemented
 Updated: 2026-11-19
 
 ## Request
@@ -201,3 +201,4 @@ JUnit 5, TeamCity-free classes only:
 | Date | Change |
 | -- | -- |
 | 2026-11-19 | Plan drafted |
+| 2026-11-19 | Gate 1 accepted. Implemented agent listener, unlocker, handle locator and parser, tests, README. `handle.exe` exit codes other than 0 are accepted when the output says "No matching handles found." |

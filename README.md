@@ -1,0 +1,62 @@
+# Pre-Checkout Unlocker
+
+A TeamCity agent plugin for TeamCity 2025.11. On Windows build agents, it kills
+processes that hold files open in the build's checkout directory, before the
+checkout starts.
+
+## What it does
+
+When a build starts on a Windows agent, before checkout, the plugin adds a
+`Pre-checkout unlocker` block to the build log and:
+
+1. Logs that locking process detection is starting in the checkout directory.
+2. Finds the Sysinternals `handle.exe` that the Build Files Cleaner (Swabra)
+   uses, installed as the agent tool `SysinternalsHandle`. If it is not
+   installed, the plugin logs that and the build continues.
+3. Runs `handle.exe` on the checkout directory and logs each locking process by
+   name and PID.
+4. Kills each locking process and its child processes with `taskkill /F /T`. It
+   never kills the TeamCity agent process or its parent processes.
+5. Logs how many processes were killed, including zero, with the name and PID of
+   each one.
+
+A failure, such as missing administrator rights or a process that cannot be
+killed, is logged as a warning. The plugin never fails a build. On Linux and
+macOS agents, it does nothing.
+
+### Requirements
+
+- Install `handle.exe` on the server: **Administration | Tools**, install the
+  **Sysinternals handle.exe** tool. TeamCity distributes it to the agents.
+- `handle.exe` needs administrator rights. Run the Windows agent service as
+  LocalSystem or as an administrator account.
+
+### Opting out
+
+To skip the plugin for a build configuration or a project, add the
+configuration parameter `teamcity.preCheckoutUnlocker.enabled` with the value
+`false`.
+
+### Caution
+
+The plugin kills any process with a handle in the checkout directory. That
+includes an IDE, a terminal or an Explorer window that someone has open in that
+directory on the agent machine.
+
+## Build
+
+Requires JDK 11 or later.
+
+```bash
+./gradlew build serverPlugin
+```
+
+The plugin zip is
+`pre-checkout-unlocker-server/build/distributions/pre-checkout-unlocker-server-1.0.0.zip`.
+
+## Install
+
+1. In TeamCity, open **Administration | Plugins** and click **Upload plugin
+   zip**. Select the zip from the build.
+2. Choose **Enable...** in the plugin's row. No server restart is needed.
+3. The agents download the plugin and restart when they are idle.
