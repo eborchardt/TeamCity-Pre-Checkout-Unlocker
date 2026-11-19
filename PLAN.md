@@ -1,6 +1,6 @@
 # Pre-Checkout Unlocker
 
-Status: implemented
+Status: built
 Updated: 2026-11-19
 
 ## Request
@@ -233,3 +233,4 @@ JUnit 5, TeamCity-free classes only:
 | 2026-11-19 | Built on TeamCity http://localhost:8100 (2026.2.2), build #1 (id 403), agent `ip_172.19.0.1` (Windows 11). 17 tests passed. Zip in `dist/`. Source served by git daemon on port 9419, because another daemon held 9418 on IPv6. The CLI PKCE token created the project without `project-config.xml`. A re-login and a description update wrote it. |
 | 2026-11-19 | Deploy check on 8100 (2026.2.2, manual upload by the user): plugin loaded; smoke runs #1 and #2 on the Windows agent showed the "not found" path before checkout. Found that handle.exe reaches an agent only for builds that require it. Gate 1 re-approved for a server part: `HandleToolUsageProvider` plus a common module. Status back to `planned`. |
 | 2026-11-19 | Implemented the server part (`HandleToolUsageProvider`, Spring XML, test) and the common module (`PreCheckoutUnlockerConstants`). Version 1.1.0. README explains the tool delivery and the bare `handle.exe` upload. |
+| 2026-11-19 | Built 1.1.0 on 8100, build #3 (id 601), agent-1: Gradle `BUILD SUCCESSFUL`, 19 tests passed, zip in `dist/`. The build shows FAILURE only because of a Qodana step that was added to the configuration outside this plan and fails without a Docker socket on the agent. |
