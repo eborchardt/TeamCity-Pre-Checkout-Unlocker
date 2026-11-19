@@ -19,7 +19,7 @@ import org.jetbrains.annotations.NotNull;
  * starts, before checkout. A build opts out with {@value #ENABLED_PARAMETER}{@code =false}.
  */
 public class PreCheckoutUnlockerListener extends AgentLifeCycleAdapter {
-  public static final String ENABLED_PARAMETER = "teamcity.preCheckoutUnlocker.enabled";
+  public static final String ENABLED_PARAMETER = PreCheckoutUnlockerConstants.ENABLED_PARAMETER;
   private static final String BLOCK_NAME = "Pre-checkout unlocker";
   private static final String BLOCK_TYPE = "pre-checkout-unlocker";
 

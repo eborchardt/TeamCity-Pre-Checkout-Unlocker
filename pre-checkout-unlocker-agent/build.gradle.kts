@@ -14,6 +14,7 @@ java {
 }
 
 dependencies {
+    implementation(project(":pre-checkout-unlocker-common"))
     testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }

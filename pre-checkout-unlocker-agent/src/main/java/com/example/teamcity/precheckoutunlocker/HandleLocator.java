@@ -8,8 +8,8 @@ import java.io.File;
  * {@value #TOOL_PARAMETER}.
  */
 public final class HandleLocator {
-  public static final String TOOL_ID = "SysinternalsHandle";
-  public static final String TOOL_PARAMETER = "teamcity.tool." + TOOL_ID;
+  public static final String TOOL_ID = PreCheckoutUnlockerConstants.HANDLE_TOOL_ID;
+  public static final String TOOL_PARAMETER = PreCheckoutUnlockerConstants.HANDLE_TOOL_PARAMETER;
   public static final String HANDLE_EXE = "handle.exe";
 
   private HandleLocator() {

@@ -1,6 +1,6 @@
 # Pre-Checkout Unlocker
 
-A TeamCity agent plugin for TeamCity 2025.11. On Windows build agents, it kills
+A TeamCity plugin for TeamCity 2025.11, with a server part and an agent part. On Windows build agents, it kills
 processes that hold files open in the build's checkout directory, before the
 checkout starts.
 
@@ -26,8 +26,13 @@ macOS agents, it does nothing.
 
 ### Requirements
 
-- Install `handle.exe` on the server: **Administration | Tools**, install the
-  **Sysinternals handle.exe** tool. TeamCity distributes it to the agents.
+- Install `handle.exe` on the server: **Administration | Tools**, choose
+  **Install tool**, select **Sysinternals handle.exe**, and either let TeamCity
+  download it or upload the `handle.exe` file from the Sysinternals Handle
+  package. Upload the bare `handle.exe`, not the zip.
+- The plugin's server part makes TeamCity deliver the tool to Windows agents
+  for every build. Without it, TeamCity sends handle.exe only to builds that use
+  the Build Files Cleaner (Swabra) feature with locking process detection.
 - `handle.exe` needs administrator rights. Run the Windows agent service as
   LocalSystem or as an administrator account.
 
@@ -52,7 +57,7 @@ Requires JDK 11 or later.
 ```
 
 The plugin zip is
-`pre-checkout-unlocker-server/build/distributions/pre-checkout-unlocker-server-1.0.0.zip`.
+`pre-checkout-unlocker-server/build/distributions/pre-checkout-unlocker-server-1.1.0.zip`.
 
 ## Install
 

@@ -14,7 +14,10 @@ java {
 }
 
 dependencies {
+    implementation(project(":pre-checkout-unlocker-common"))
     agent(project(path = ":pre-checkout-unlocker-agent", configuration = "plugin"))
+    testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 teamcity {
@@ -25,10 +28,16 @@ teamcity {
             displayName = "Pre-Checkout Unlocker"
             version = project.version.toString()
             vendorName = ""
-            description = "Kills processes that lock files in the checkout directory on Windows agents before checkout, using the Sysinternals handle.exe tool."
+            description = "Kills processes that lock files in the checkout directory on Windows agents before checkout, using the Sysinternals handle.exe tool, and delivers that tool to Windows agents."
             useSeparateClassloader = true
             allowRuntimeReload = true
             nodeResponsibilitiesAware = true
         }
     }
 }
+
+configurations.matching { it.name.startsWith("test") }.configureEach {
+    exclude(group = "org.jetbrains.teamcity", module = "tests-support")
+}
+
+tasks.test { useJUnitPlatform() }
