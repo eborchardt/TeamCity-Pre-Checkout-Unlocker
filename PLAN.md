@@ -1,6 +1,6 @@
 # Pre-Checkout Unlocker
 
-Status: built
+Status: deployed
 Updated: 2026-11-19
 
 ## Request
@@ -235,3 +235,4 @@ JUnit 5, TeamCity-free classes only:
 | 2026-11-19 | Implemented the server part (`HandleToolUsageProvider`, Spring XML, test) and the common module (`PreCheckoutUnlockerConstants`). Version 1.1.0. README explains the tool delivery and the bare `handle.exe` upload. |
 | 2026-11-19 | Built 1.1.0 on 8100, build #3 (id 601), agent-1: Gradle `BUILD SUCCESSFUL`, 19 tests passed, zip in `dist/`. The build shows FAILURE only because of a Qodana step that was added to the configuration outside this plan and fails without a Docker socket on the agent. |
 | 2026-11-19 | Deploy check of 1.1.0 on 8100: the unlocker ran twice per build, because the server kept both uploaded zips (versioned file names), and the agent loaded `pre-checkout-unlocker-agent-1.0.0` next to `-1.1.0`. Smoke #4 reported 0 because Build #4 (id 506), which shares the checkout directory, had already killed smoke #3's locker (PID 54624). A manual smoke run (id 801) found and killed a live locker (PID 27460). Fix: server and agent zips are both named `pre-checkout-unlocker.zip`; version 1.2.0. |
+| 2026-11-19 | Deployed 1.2.0 to http://localhost:8100 (2026.2.2, newer than the 2025.11 target), uploaded by the user as `pre-checkout-unlocker.zip` after deleting the 1.0.0 and 1.1.0 files. Checked by the skill: plugin loaded at 1.2.0, no plugin errors in node1, node2 or agent logs, server holds one zip, agent holds one `pre-checkout-unlocker` directory. Windows smoke builds on agent `ip_172.19.0.1` (LocalSystem): #1/#2 handle.exe missing (before the tool was installed); #7 and #8 found and killed the previous run's locker with name and PID, one block each; #9 opt-out line only; #10 Found 0 / Killed 0; tool delivered by the server part in every run. Confirmed by the user rather than the skill: the upload, enable, and node1 reload. |
