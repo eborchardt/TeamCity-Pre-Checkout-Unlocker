@@ -1,6 +1,6 @@
 # Pre-Checkout Unlocker
 
-Status: implemented
+Status: built
 Updated: 2026-11-19
 
 ## Request
@@ -202,3 +202,4 @@ JUnit 5, TeamCity-free classes only:
 | -- | -- |
 | 2026-11-19 | Plan drafted |
 | 2026-11-19 | Gate 1 accepted. Implemented agent listener, unlocker, handle locator and parser, tests, README. `handle.exe` exit codes other than 0 are accepted when the output says "No matching handles found." |
+| 2026-11-19 | Built on TeamCity http://localhost:8100 (2026.2.2), build #1 (id 403), agent `ip_172.19.0.1` (Windows 11). 17 tests passed. Zip in `dist/`. Source served by git daemon on port 9419, because another daemon held 9418 on IPv6. The CLI PKCE token created the project without `project-config.xml`. A re-login and a description update wrote it. |
