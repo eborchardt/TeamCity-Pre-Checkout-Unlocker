@@ -1,6 +1,6 @@
 # Pre-Checkout Unlocker
 
-Status: built
+Status: planned
 Updated: 2026-11-19
 
 ## Request
@@ -14,7 +14,7 @@ is zero, and what the process and pid were.
 
 ## Summary
 
-An agent plugin that runs on Windows build agents before every build's checkout.
+A server and agent plugin. Its agent part runs on Windows build agents before every build's checkout.
 It uses the Sysinternals handle.exe that Swabra uses (agent tool
 `SysinternalsHandle`) to find processes holding handles in the build's checkout
 directory, kills each process tree, and logs each one, plus a count that it
@@ -24,10 +24,16 @@ Swabra keeps its locking-process logic in its own classloader and exposes no
 API, so the plugin repeats the steps Swabra performs (find handle.exe, run it on
 the directory, kill the reported PIDs) using only Open API and the JDK.
 
+TeamCity delivers an installed tool to an agent only for builds that require
+it. Swabra requires handle.exe only for builds with its feature's locking
+detection on. The server part is a `ToolUsagesProvider` that requires the
+`SysinternalsHandle` tool for every build on a Windows agent, so the agent part
+finds it.
+
 | Field | Value |
 | -- | -- |
 | Plugin Purpose | sample |
-| Plugin Type | agent (packaged in a server plugin zip) |
+| Plugin Type | server and agent |
 | Ticket | None |
 | Plugin id | pre-checkout-unlocker |
 | Java package | com.example.teamcity.precheckoutunlocker |
@@ -38,6 +44,12 @@ the directory, kill the reported PIDs) using only Open API and the JDK.
 
 ## Behavior
 
+0. Server, when it prepares a build for an agent: if the agent's OS name
+   contains `Windows`, `HandleToolUsageProvider` returns the tools that
+   `ParameterReferencesToolUsageDetector` finds for
+   `%teamcity.tool.SysinternalsHandle%`. That is the installed handle.exe tool,
+   or nothing when it is not installed. The agent downloads the tool in the
+   "Updating tools for build" stage, before `buildStarted`.
 1. `buildStarted` fires on the agent. This happens before the agent-side checkout
    and before the server-side checkout patch is applied.
 2. If the agent OS is not Windows, do nothing and write no log output.
@@ -84,6 +96,9 @@ the directory, kill the reported PIDs) using only Open API and the JDK.
 | Log block, messages, warnings | `BuildProgressLogger.activityStarted/activityFinished`, `message`, `warning` | agent | local source `runtime-util/src/jetbrains/buildServer/agent/BuildProgressLogger.java` |
 | handle.exe location | config parameter `teamcity.tool.SysinternalsHandle` | agent | local source `agent-core/.../tools/ToolAgentConfigurationImpl.java` (sets `teamcity.tool.<id>`), `external-repos/swabra/server/.../HandleToolType.java` (`HANDLE_TOOL = "SysinternalsHandle"`) |
 | handle.exe invocation and output format | (reimplemented) | agent | local source `common/src/jetbrains/buildServer/windows/LockingProcessesFinder.java` |
+| Deliver handle.exe to Windows agents | `ToolUsagesProvider` | server | local source `server-tools-api/src/jetbrains/buildServer/tools/ToolUsagesProvider.java`, called from `server-core/.../RunningBuildImpl.java` when the agent build is prepared |
+| Resolve the tool reference to the installed tool | `ParameterReferencesToolUsageDetector.getToolUsagesFromParameters` | server | local source `server-tools-api/.../impl/ParameterReferencesToolUsageDetector.java`; the bundled inspections plugin uses it the same way (`InspectionToolUsageProvider`). Returns nothing when the tool is not installed |
+| Agent OS | `SBuildAgent.getOperatingSystemName()` | server | Open API |
 
 `BundledToolsRegistry` (what Swabra uses) and `LockingProcessesFinder` and
 `ProcessTreeTerminator` exist only in internal modules (`agent-core`,
@@ -100,6 +115,7 @@ use them.
 
 ```
 pre-checkout-unlocker/
+├── pre-checkout-unlocker-common/
 ├── pre-checkout-unlocker-agent/
 └── pre-checkout-unlocker-server/
 ```
@@ -119,9 +135,15 @@ pre-checkout-unlocker/
 - `UnlockLog` (agent): `message` / `warning` interface, adapted to
   `BuildProgressLogger`.
 - `META-INF/build-agent-plugin-pre-checkout-unlocker.xml` (agent): Spring bean.
-- server subproject: no classes. Packages the agent zip with the server
-  descriptor (`allowRuntimeReload`, `nodeResponsibilitiesAware = true`: no
-  server-side behavior, safe on every node).
+- `PreCheckoutUnlockerConstants` (common): tool id, tool parameter, opt-out
+  parameter, shared by server and agent.
+- `HandleToolUsageProvider` (server): `ToolUsagesProvider`. Requires the
+  `SysinternalsHandle` tool for builds on Windows agents, through
+  `ParameterReferencesToolUsageDetector.getToolUsagesFromParameters`.
+- `META-INF/build-server-plugin-pre-checkout-unlocker.xml` (server): Spring
+  bean.
+- Server descriptor: `allowRuntimeReload`, `nodeResponsibilitiesAware = true`.
+  The provider holds no state and runs on whichever node starts a build.
 
 ## UI
 
@@ -140,6 +162,7 @@ JUnit 5, TeamCity-free classes only:
   (`Killed 0`), zero processes (`Killed 0`), two processes killed (count, names,
   PIDs), protected PID skipped, taskkill failure (warning, not counted),
   handle.exe failure (warning, `Killed 0`).
+- `HandleToolUsageProviderTest`: `isWindows` for Windows, Linux, macOS, null and unknown OS names. The provider glue is covered by the deploy check.
 
 ## Deploy check
 
@@ -178,6 +201,11 @@ JUnit 5, TeamCity-free classes only:
 - handle.exe output format (`<name> pid: <n> type: …`) is parsed by text. The
   parsing matches TeamCity's own parser.
 - End-to-end kill behavior cannot be verified on the Linux docker-repro agent.
+- The tool is delivered to every build on a Windows agent, including builds
+  that opt out of the kill. It is about 750 KB and downloaded once per agent.
+- `ParameterReferencesToolUsageDetector` lives in an `impl` package of the
+  public `server-tools-api` module. A bundled plugin uses it, but it is less
+  stable than core Open API.
 
 ## Defaulted decisions
 
@@ -203,3 +231,4 @@ JUnit 5, TeamCity-free classes only:
 | 2026-11-19 | Plan drafted |
 | 2026-11-19 | Gate 1 accepted. Implemented agent listener, unlocker, handle locator and parser, tests, README. `handle.exe` exit codes other than 0 are accepted when the output says "No matching handles found." |
 | 2026-11-19 | Built on TeamCity http://localhost:8100 (2026.2.2), build #1 (id 403), agent `ip_172.19.0.1` (Windows 11). 17 tests passed. Zip in `dist/`. Source served by git daemon on port 9419, because another daemon held 9418 on IPv6. The CLI PKCE token created the project without `project-config.xml`. A re-login and a description update wrote it. |
+| 2026-11-19 | Deploy check on 8100 (2026.2.2, manual upload by the user): plugin loaded; smoke runs #1 and #2 on the Windows agent showed the "not found" path before checkout. Found that handle.exe reaches an agent only for builds that require it. Gate 1 re-approved for a server part: `HandleToolUsageProvider` plus a common module. Status back to `planned`. |
