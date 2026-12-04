@@ -6,7 +6,10 @@ checkout starts.
 
 ## What it does
 
-When a build starts on a Windows agent, before checkout, the plugin adds a
+The plugin is off by default. It runs only for builds that turn it on, see
+[Turning it on](#turning-it-on).
+
+When such a build starts on a Windows agent, before checkout, the plugin adds a
 `Pre-checkout unlocker` block to the build log and:
 
 1. Logs that locking process detection is starting in the checkout directory.
@@ -36,11 +39,16 @@ macOS agents, it does nothing.
 - `handle.exe` needs administrator rights. Run the Windows agent service as
   LocalSystem or as an administrator account.
 
-### Opting out
+### Turning it on
 
-To skip the plugin for a build configuration or a project, add the
-configuration parameter `teamcity.preCheckoutUnlocker.enabled` with the value
-`false`.
+Add the configuration parameter `teamcity.preCheckoutUnlocker.enabled` with the
+value `true` to a build configuration or a project. A project value applies to
+all its subprojects and build configurations. Start with a few build
+configurations, and add it to a parent project when the results are good.
+
+Any other value, or no value, leaves the plugin off. When the parameter is set
+to another value, such as `false` in one build configuration of an enabled
+project, the build log has one line saying that the plugin is off.
 
 ### Caution
 

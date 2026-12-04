@@ -1,7 +1,7 @@
 # Pre-Checkout Unlocker
 
 Status: deployed
-Updated: 2026-11-19
+Updated: 2026-12-04
 
 ## Request
 
@@ -54,8 +54,9 @@ finds it.
    and before the server-side checkout patch is applied.
 2. If the agent OS is not Windows, do nothing and write no log output.
 3. If the build's configuration parameter
-   `teamcity.preCheckoutUnlocker.enabled` is `false` (case-insensitive), log
-   one line that the unlocker is disabled for this build, and stop.
+   `teamcity.preCheckoutUnlocker.enabled` is not `true` (case-insensitive),
+   stop. When the parameter is set to another value, log one line that the
+   unlocker is off for this build first. When it is unset, write no log output.
 4. Open a build log block named `Pre-checkout unlocker`. Log:
    `Starting locking process detection in <checkoutDir> before checkout`.
 5. Find handle.exe:
@@ -109,7 +110,7 @@ use them.
 
 | Name | Type | Default | Required | Secret |
 | -- | -- | -- | -- | -- |
-| `teamcity.preCheckoutUnlocker.enabled` (build configuration parameter) | boolean | `true` | No | No |
+| `teamcity.preCheckoutUnlocker.enabled` (configuration parameter, opt-in) | boolean | unset (off) | No | No |
 
 ## Module layout
 
@@ -121,7 +122,7 @@ pre-checkout-unlocker/
 ```
 
 - `PreCheckoutUnlockerListener` (agent): `AgentLifeCycleAdapter`. Registers with
-  the event dispatcher, checks OS and opt-out, adapts the build logger, calls
+  the event dispatcher, checks OS and opt-in, adapts the build logger, calls
   `LockingProcessUnlocker`.
 - `LockingProcessUnlocker` (agent): steps 5 to 12. TeamCity-free: depends on
   `UnlockLog`, `CommandRunner`, and a protected-PID set.
@@ -135,7 +136,7 @@ pre-checkout-unlocker/
 - `UnlockLog` (agent): `message` / `warning` interface, adapted to
   `BuildProgressLogger`.
 - `META-INF/build-agent-plugin-pre-checkout-unlocker.xml` (agent): Spring bean.
-- `PreCheckoutUnlockerConstants` (common): tool id, tool parameter, opt-out
+- `PreCheckoutUnlockerConstants` (common): tool id, tool parameter, opt-in
   parameter, shared by server and agent.
 - `HandleToolUsageProvider` (server): `ToolUsagesProvider`. Requires the
   `SysinternalsHandle` tool for builds on Windows agents, through
@@ -216,7 +217,7 @@ JUnit 5, TeamCity-free classes only:
 | Vendor | blank (sample) |
 | Unit tests | Yes |
 | Target patch version for deploy | 2025.11.3, the latest 2025.11 patch (to confirm) |
-| Opt-out parameter name | `teamcity.preCheckoutUnlocker.enabled` |
+| Opt-in parameter name | `teamcity.preCheckoutUnlocker.enabled` |
 | Non-Windows agents | Skip with no log output |
 | handle.exe and taskkill timeouts | 60 seconds each |
 | Protected processes | Agent JVM and its ancestors |
@@ -236,3 +237,5 @@ JUnit 5, TeamCity-free classes only:
 | 2026-11-19 | Built 1.1.0 on 8100, build #3 (id 601), agent-1: Gradle `BUILD SUCCESSFUL`, 19 tests passed, zip in `dist/`. The build shows FAILURE only because of a Qodana step that was added to the configuration outside this plan and fails without a Docker socket on the agent. |
 | 2026-11-19 | Deploy check of 1.1.0 on 8100: the unlocker ran twice per build, because the server kept both uploaded zips (versioned file names), and the agent loaded `pre-checkout-unlocker-agent-1.0.0` next to `-1.1.0`. Smoke #4 reported 0 because Build #4 (id 506), which shares the checkout directory, had already killed smoke #3's locker (PID 54624). A manual smoke run (id 801) found and killed a live locker (PID 27460). Fix: server and agent zips are both named `pre-checkout-unlocker.zip`; version 1.2.0. |
 | 2026-11-19 | Deployed 1.2.0 to http://localhost:8100 (2026.2.2, newer than the 2025.11 target), uploaded by the user as `pre-checkout-unlocker.zip` after deleting the 1.0.0 and 1.1.0 files. Checked by the skill: plugin loaded at 1.2.0, no plugin errors in node1, node2 or agent logs, server holds one zip, agent holds one `pre-checkout-unlocker` directory. Windows smoke builds on agent `ip_172.19.0.1` (LocalSystem): #1/#2 handle.exe missing (before the tool was installed); #7 and #8 found and killed the previous run's locker with name and PID, one block each; #9 opt-out line only; #10 Found 0 / Killed 0; tool delivered by the server part in every run. Confirmed by the user rather than the skill: the upload, enable, and node1 reload. |
+| 2026-12-04 | 1.3.0: the unlocker is opt-in. It runs only when `teamcity.preCheckoutUnlocker.enabled` is `true`, so a customer can try it on a few build configurations first. A project value cannot be overridden per agent from `buildAgent.properties`, because project and build configuration parameters take priority over agent configuration values. New `EnabledParameter` with `EnabledParameterTest`. Built locally with `gradlew clean build serverPlugin`: 22 tests passed. |
+| 2026-12-04 | Deployed 1.3.0 to http://localhost:8100 (2026.2.2); the user reloaded it in the UI, the server reports only 1.3.0 loaded, and the agent holds `pre-checkout-unlocker-agent-1.3.0.jar`. Clean checkout smoke runs of `PcuVcsSettings_SmokeVcsSettings` (server-side checkout, "Delete all files before the build", settings from VCS) on agent `ip_172.19.0.1`, parameters passed as custom build parameters: #5 unset, no block, locker started; #6 unset, failed to start with `Failed to delete file: ...smoke-lock.txt` (control); #7 `true`, killed the locker before "Clean build enabled", success; #8 `false`, one "off" line, locker started; #9 `true`, killed #8's locker before the clean stage, success. |

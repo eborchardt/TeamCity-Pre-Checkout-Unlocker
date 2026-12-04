@@ -6,7 +6,7 @@ public final class PreCheckoutUnlockerConstants {
   public static final String HANDLE_TOOL_ID = "SysinternalsHandle";
   /** Configuration parameter that holds the unpacked directory of the handle.exe tool on an agent. */
   public static final String HANDLE_TOOL_PARAMETER = "teamcity.tool." + HANDLE_TOOL_ID;
-  /** Build configuration parameter. {@code false} skips the unlocker for a build. */
+  /** Configuration parameter. Only {@code true} turns the unlocker on for a build; it is off by default. */
   public static final String ENABLED_PARAMETER = "teamcity.preCheckoutUnlocker.enabled";
 
   private PreCheckoutUnlockerConstants() {

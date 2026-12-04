@@ -16,7 +16,7 @@ import org.jetbrains.annotations.NotNull;
 
 /**
  * On Windows agents, kills the processes that lock files in the checkout directory when a build
- * starts, before checkout. A build opts out with {@value #ENABLED_PARAMETER}{@code =false}.
+ * starts, before checkout. It runs only for a build with {@value #ENABLED_PARAMETER}{@code =true}.
  */
 public class PreCheckoutUnlockerListener extends AgentLifeCycleAdapter {
   public static final String ENABLED_PARAMETER = PreCheckoutUnlockerConstants.ENABLED_PARAMETER;
@@ -39,8 +39,11 @@ public class PreCheckoutUnlockerListener extends AgentLifeCycleAdapter {
     BuildProgressLogger logger = runningBuild.getBuildLogger();
     Map<String, String> parameters = runningBuild.getSharedConfigParameters();
     String enabled = parameters.get(ENABLED_PARAMETER);
-    if (enabled != null && "false".equalsIgnoreCase(enabled.trim())) {
-      logger.message(BLOCK_NAME + " is disabled for this build by " + ENABLED_PARAMETER + "=false");
+    if (!EnabledParameter.isEnabled(enabled)) {
+      if (enabled != null) {
+        logger.message(BLOCK_NAME + " is off for this build: " + ENABLED_PARAMETER + "=" + enabled
+                       + ". Set it to true to turn it on.");
+      }
       return;
     }
 
